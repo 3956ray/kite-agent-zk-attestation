@@ -41,12 +41,15 @@ def verify(state: State):
 
 def render(state: State):
     lines = ["# Kite Agent ZK Attestation · Verification Report", "",
-             "目标为区分上游查询工具、未发布功能和真实链上验证。", "",
+             "下表的执行结果仅对应运行脚本的检出版本。阶段来自 Feature Map，独立分支结果见下方记录。", "",
              "检查失败，请查阅运行日志。" if state["failed"] else "模拟查询测试及构建通过。未连接真实网络。", ""]
+    for report in sorted(DOCS.glob("????-??-??.md"), reverse=True):
+        lines.append(f"- [{report.stem} 分支验证记录]({report.name})")
+    lines.append("")
     lines.extend("- " + check for check in state["checks"])
     lines += ["", "| ID | 功能 | 阶段 | 本轮证据 |", "|---|---|---|---|"]
     for key, (name, expected, stage) in state["rows"].items():
-        evidence = "未执行功能验证"
+        evidence = "本脚本未单独判定"
         if key == "A01" and not state["failed"]:
             evidence = "[模拟 RPC 测试](../../test/inspect-testnet.test.ts)"
         lines.append(f"| {key} | {name} | {stage} | {evidence} |")
