@@ -7,7 +7,7 @@
  * Usage:
  *   node examples/inspect-testnet.cjs [--network testnet|mainnet] [--agent-id 0x...] [--from-block N] [--rpc-url URL]
  */
-const { createPublicClient, defineChain, http, parseAbi } = require('viem');
+const { BaseError, HttpRequestError, createPublicClient, defineChain, http, parseAbi } = require('viem');
 
 const MAX_LOG_BLOCK_RANGE = 10_000n;
 
@@ -240,7 +240,13 @@ async function main() {
 
 if (require.main === module) {
   main().catch((err) => {
-    console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    // viem errors may include the full RPC URL, request body and provider response.
+    if (err instanceof BaseError) {
+      const status = err instanceof HttpRequestError && Number.isInteger(err.status) ? ` (HTTP ${err.status})` : '';
+      console.error(`Error: RPC request failed${status}. Check the endpoint and network configuration.`);
+    } else {
+      console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    }
     process.exitCode = 1;
   });
 }
