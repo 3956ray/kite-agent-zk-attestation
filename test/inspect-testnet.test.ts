@@ -85,16 +85,24 @@ describe('examples/inspect-testnet', () => {
     ]);
   });
 
-  it('rejects reversed, future and oversized explicit ranges before requesting logs', async () => {
-    const client = {
-      getBlockNumber: async () => 20_000n,
-      getBytecode: async () => '0x60',
-      readContract: async () => 1n,
-    };
-    for (const [fromBlock, toBlock] of [[5n, 4n], [10_000n, 20_001n], [1n, 10_002n]]) {
-      await expect(inspectAttestationContract(client, { config: KITE_TESTNET_CONFIG, fromBlock, toBlock }))
+  it('rejects reversed and oversized explicit ranges without RPC calls', async () => {
+    for (const [fromBlock, toBlock] of [[5n, 4n], [1n, 10_002n]]) {
+      await expect(inspectAttestationContract({}, { config: KITE_TESTNET_CONFIG, fromBlock, toBlock }))
         .rejects.toThrow(RangeError);
     }
+  });
+
+  it('rejects future bounds before a missing deployment can mask them', async () => {
+    const calls: string[] = [];
+    const client = {
+      getBlockNumber: async () => { calls.push('head'); return 20_000n; },
+      getBytecode: async () => { calls.push('code'); return undefined; },
+    };
+    for (const bounds of [{ fromBlock: 20_001n }, { fromBlock: 20_000n, toBlock: 20_001n }]) {
+      await expect(inspectAttestationContract(client, { config: KITE_TESTNET_CONFIG, ...bounds }))
+        .rejects.toThrow(RangeError);
+    }
+    expect(calls).toEqual(['head', 'head']);
   });
 
   it('reports deployed: false cleanly when no contract bytecode exists', async () => {

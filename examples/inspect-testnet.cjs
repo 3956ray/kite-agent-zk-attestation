@@ -124,9 +124,33 @@ function parseInspectArgs(argv, networks) {
   };
 }
 
+function validateLogRange(fromBlock, toBlock) {
+  if (toBlock < fromBlock) {
+    throw new RangeError('--to-block cannot precede --from-block');
+  }
+  if (toBlock - fromBlock > MAX_LOG_BLOCK_RANGE) {
+    throw new RangeError(`Block range exceeds max limit of ${MAX_LOG_BLOCK_RANGE} blocks`);
+  }
+}
+
 async function inspectAttestationContract(client, options) {
-  const { config, agentId, fromBlock } = options;
+  const { config, agentId, fromBlock, toBlock: requestedEnd } = options;
+  if (fromBlock !== undefined && requestedEnd !== undefined) {
+    validateLogRange(fromBlock, requestedEnd);
+  }
+
   const latestBlock = await client.getBlockNumber();
+  const toBlock = requestedEnd ?? latestBlock;
+  if (fromBlock !== undefined) {
+    if (fromBlock > latestBlock) {
+      throw new RangeError(`--from-block (${fromBlock}) cannot exceed latest block (${latestBlock})`);
+    }
+    if (toBlock > latestBlock) {
+      throw new RangeError(`--to-block (${toBlock}) cannot exceed latest block (${latestBlock})`);
+    }
+    if (requestedEnd === undefined) validateLogRange(fromBlock, toBlock);
+  }
+
   const bytecode = await client.getBytecode({ address: config.contractAddress });
 
   if (!bytecode || bytecode === '0x') {
@@ -187,19 +211,6 @@ async function inspectAttestationContract(client, options) {
   }
 
   if (fromBlock !== undefined) {
-    const toBlock = options.toBlock ?? latestBlock;
-    if (fromBlock > latestBlock) {
-      throw new RangeError(`--from-block (${fromBlock}) cannot exceed latest block (${latestBlock})`);
-    }
-    if (toBlock < fromBlock) {
-      throw new RangeError('--to-block cannot precede --from-block');
-    }
-    if (toBlock > latestBlock) {
-      throw new RangeError(`--to-block (${toBlock}) cannot exceed latest block (${latestBlock})`);
-    }
-    if (toBlock - fromBlock > MAX_LOG_BLOCK_RANGE) {
-      throw new RangeError(`Block range exceeds max limit of ${MAX_LOG_BLOCK_RANGE} blocks`);
-    }
     const logs = await client.getLogs({
       address: config.contractAddress,
       event: ATTESTATION_ANCHORED_EVENT,
