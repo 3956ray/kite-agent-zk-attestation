@@ -49,7 +49,7 @@ describe('batch receipt CLI expected x402 hash', () => {
     const result = run('--expected-receipt-hash', other.x402ReceiptHash);
     expect(result.status).toBe(1);
     expect(result.stdout).toBe('');
-    expect(result.stderr).toContain('x402 receipt hash mismatch');
+    expect(result.stderr.trim()).toBe('Receipt check failed: x402 receipt hash mismatch');
   });
 
   it('rejects a malformed hash or a missing value', () => {

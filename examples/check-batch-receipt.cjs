@@ -44,7 +44,8 @@ if (args.length === 0) {
     const saved = JSON.parse(require('node:fs').readFileSync(file, 'utf8'));
     checkReceipt(saved, commitment);
     if (expectedHash !== undefined) {
-      assert.equal(saved.proof.x402ReceiptHash.toLowerCase(), expectedHash.toLowerCase(),
+      // Avoid printing both payment identifiers in an assertion diff.
+      assert(saved.proof.x402ReceiptHash.toLowerCase() === expectedHash.toLowerCase(),
         'x402 receipt hash mismatch');
     }
     console.log(`Receipt matches the trusted batch at index ${saved.index}.`);
